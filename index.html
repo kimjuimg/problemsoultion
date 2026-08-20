@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🏃 문제 해결 전략 릴레이 게임 · 진행 프로그램</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#1c2444; --navy2:#262f57;
+    --gold:#e7ac2a; --gold-dark:#b8850f;
+    --coral:#ff6b5b; --amber:#ffb84d; --teal:#3ec6c6; --lilac:#c9a6ff;
+    --safe:#2fbf71; --danger:#e5484d;
+    --bg:#f6f4ee; --panel:#ffffff; --border:#e6e2d6;
+    --ink:#1c2444; --muted:#6b7280;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; min-height:100vh; background:var(--bg); color:var(--ink);
+    font-family:'Nunito', sans-serif;
+  }
+  .topbar{
+    background:linear-gradient(135deg, var(--navy), var(--navy2));
+    color:#fff; padding:16px 20px; display:flex; flex-wrap:wrap; gap:14px;
+    align-items:center; justify-content:space-between;
+  }
+  .topbar h1{
+    font-family:'Baloo 2', sans-serif; font-size:19px; margin:0; font-weight:800;
+    display:flex; align-items:center; gap:8px;
+  }
+  .class-progress{display:flex; align-items:center; gap:10px; font-family:'Baloo 2', sans-serif; font-size:14px;}
+  .class-progress .bar{width:160px; height:10px; background:rgba(255,255,255,.2); border-radius:999px; overflow:hidden;}
+  .class-progress .fill{height:100%; background:var(--gold); width:0%; transition:width .4s ease;}
+
+  .stepper{
+    display:flex; gap:6px; padding:12px 20px; background:var(--navy2); overflow-x:auto;
+  }
+  .step-btn{
+    flex:0 0 auto; font-family:'Baloo 2', sans-serif; font-size:13px; font-weight:700;
+    background:rgba(255,255,255,.08); color:#cfd3e6; border:none; padding:9px 14px; border-radius:10px;
+    cursor:pointer; white-space:nowrap; display:flex; align-items:center; gap:6px;
+  }
+  .step-btn.active{background:var(--gold); color:var(--navy);}
+  .step-btn.done{background:rgba(47,191,113,.25); color:#bdf5d3;}
+
+  .wrap{max-width:980px; margin:0 auto; padding:26px 18px 70px;}
+
+  .panel{
+    background:var(--panel); border:1px solid var(--border); border-radius:18px; padding:26px;
+    box-shadow:0 4px 18px rgba(28,36,68,.06);
+  }
+  .mission-tag{
+    display:inline-block; font-family:'Baloo 2', sans-serif; font-weight:800; font-size:12px;
+    padding:4px 12px; border-radius:999px; margin-bottom:10px; color:#fff;
+  }
+  .tag-overview{background:var(--navy);}
+  .tag-m1{background:var(--coral);}
+  .tag-m2{background:var(--amber); color:var(--navy);}
+  .tag-m3{background:var(--teal); color:var(--navy);}
+  .tag-m4{background:var(--gold); color:var(--navy);}
+  .tag-debrief{background:var(--lilac); color:var(--navy);}
+
+  h2.title{font-family:'Baloo 2', sans-serif; font-size:26px; margin:0 0 6px; font-weight:800;}
+  .concept{color:var(--muted); font-size:15px; margin-bottom:20px; line-height:1.6;}
+  .concept b{color:var(--ink);}
+
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+  @media (max-width:680px){ .grid2{grid-template-columns:1fr;} }
+
+  .card{background:#fbfaf6; border:1px solid var(--border); border-radius:14px; padding:16px 18px;}
+  .card h3{font-family:'Baloo 2', sans-serif; font-size:15px; margin:0 0 10px;}
+  .card ul{margin:0; padding-left:20px; line-height:1.8; font-size:14.5px;}
+  .card ol{margin:0; padding-left:20px; line-height:1.9; font-size:14.5px;}
+
+  .checklist label{display:flex; align-items:flex-start; gap:8px; margin-bottom:8px; font-size:14.5px; cursor:pointer;}
+  .checklist input{margin-top:3px;}
+  .checklist input:checked + span{ text-decoration:line-through; color:var(--muted); }
+
+  .quote-box{
+    margin-top:16px; background:linear-gradient(135deg, #fff8e6, #fdf1d6); border:1.5px dashed var(--gold-dark);
+    border-radius:12px; padding:16px 18px; font-size:15px; line-height:1.7; color:var(--navy); display:none;
+  }
+  .quote-box.show{display:block;}
+  .reveal-btn{
+    margin-top:14px; font-family:'Baloo 2', sans-serif; font-weight:700; font-size:13.5px;
+    background:var(--navy); color:#fff; border:none; padding:9px 16px; border-radius:10px; cursor:pointer;
+  }
+  .reveal-btn:hover{opacity:.9;}
+
+  .timer-box{
+    margin-top:18px; display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+    background:var(--navy); color:#fff; padding:14px 18px; border-radius:14px;
+  }
+  .timer-display{font-family:'Baloo 2', sans-serif; font-size:30px; min-width:100px;}
+  .timer-controls{display:flex; gap:8px; align-items:center;}
+  .timer-controls input{
+    width:56px; padding:6px 8px; border-radius:8px; border:none; font-family:'Baloo 2', sans-serif; text-align:center;
+  }
+  .tbtn{
+    font-family:'Baloo 2', sans-serif; font-weight:700; background:var(--gold); color:var(--navy);
+    border:none; padding:8px 14px; border-radius:8px; cursor:pointer; font-size:13px;
+  }
+  .tbtn.ghost{background:rgba(255,255,255,.15); color:#fff;}
+  .timer-box.done{background:var(--danger);}
+
+  .nav-row{display:flex; justify-content:space-between; margin-top:24px;}
+  .navbtn{
+    font-family:'Baloo 2', sans-serif; font-weight:800; font-size:14.5px; padding:12px 22px; border-radius:12px;
+    border:none; cursor:pointer;
+  }
+  .navbtn.next{background:var(--gold); color:var(--navy);}
+  .navbtn.prev{background:#eee; color:var(--ink);}
+  .navbtn:disabled{opacity:.35; cursor:not-allowed;}
+
+  /* 미션4 미로게임 스타일 */
+  .maze-wrap{margin-top:10px;}
+  .team-tabs{display:flex; flex-wrap:wrap; gap:8px; margin:14px 0;}
+  .team-tab{
+    padding:7px 13px; border-radius:999px; border:2px solid var(--border); background:#fff;
+    font-size:12.5px; font-weight:700; font-family:'Baloo 2', sans-serif; cursor:pointer;
+    display:flex; align-items:center; gap:6px;
+  }
+  .team-tab.active{border-color:var(--gold-dark); box-shadow:0 0 0 1px var(--gold-dark) inset;}
+  .team-tab.status-success{border-color:var(--safe);}
+  .team-tab .badge{font-family:'Nunito',sans-serif; font-size:11px; color:var(--muted);}
+  .maze-board{background:#fbfaf6; border:2px solid var(--border); border-radius:16px; padding:18px; position:relative; overflow:hidden;}
+  .maze-board.flash::before{content:""; position:absolute; inset:0; background:rgba(229,72,77,.28); animation:flashOut .5s ease-out forwards; pointer-events:none;}
+  @keyframes flashOut{from{opacity:1;} to{opacity:0;}}
+  .mz-top{display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:8px; font-family:'Baloo 2', sans-serif; font-size:14px;}
+  .mz-pills{display:flex; gap:8px; flex-wrap:wrap;}
+  .mz-pill{font-size:12px; background:#fff; border:1px solid var(--border); padding:4px 10px; border-radius:999px; color:var(--muted); font-family:'Nunito',sans-serif;}
+  svg#mazeSvg{display:block; margin:8px auto;}
+  .dpad{display:flex; flex-direction:column; align-items:center; gap:6px; margin:14px auto 4px;}
+  .dpad-row{display:flex; gap:6px;}
+  .dbtn{width:58px; height:46px; border-radius:10px; border:2px solid var(--navy); background:#fff; font-size:18px; cursor:pointer;}
+  .dbtn:hover:not(:disabled){background:#fdf1d6;}
+  .dbtn:disabled{opacity:.25; cursor:not-allowed;}
+  .mz-log{margin-top:12px; background:#fff; border:1px solid var(--border); border-radius:10px; padding:8px 12px; max-height:110px; overflow-y:auto; font-size:12.5px; color:var(--muted);}
+  .mz-log .entry{padding:2px 0; border-bottom:1px dashed var(--border);}
+  .mz-log .go{color:var(--safe);} .mz-log .boom{color:var(--danger);} .mz-log .back{color:var(--gold-dark);}
+  .mz-success{text-align:center; font-family:'Baloo 2',sans-serif; font-weight:800; color:var(--safe); background:rgba(47,191,113,.12); border:2px solid var(--safe); border-radius:10px; padding:10px; margin-top:10px;}
+
+  /* 디브리핑 */
+  .qcard{background:#fbfaf6; border:1px solid var(--border); border-radius:14px; padding:16px 18px; margin-bottom:14px;}
+  .qcard .qtext{font-family:'Baloo 2', sans-serif; font-size:15.5px; margin-bottom:8px;}
+  .qcard .ans{display:none; color:var(--muted); font-size:14px; border-top:1px dashed var(--border); padding-top:8px; margin-top:8px;}
+  .qcard .ans.show{display:block;}
+  .qcard .qbtn{font-size:12.5px; background:var(--navy); color:#fff; border:none; padding:6px 12px; border-radius:8px; cursor:pointer; font-family:'Baloo 2',sans-serif;}
+
+  footer.foot{text-align:center; color:var(--muted); font-size:12px; padding:20px;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>🏃 문제 해결 전략 릴레이 게임</h1>
+  <div class="class-progress">
+    <span>수업 진행</span>
+    <div class="bar"><div class="fill" id="classFill"></div></div>
+    <span id="classLabel">0/6 단계</span>
+  </div>
+</div>
+
+<div class="stepper" id="stepper"></div>
+
+<div class="wrap">
+  <div class="panel" id="panel"></div>
+</div>
+
+<footer class="foot">중1 정보 수업 · 문제 해결 전략 4종(시행착오·욕심쟁이·분할정복·역추적) 릴레이 진행 프로그램</footer>
+
+<script>
+/* ===================== 데이터 ===================== */
+const STEPS = ['overview','m1','m2','m3','m4','debrief'];
+const STEP_META = {
+  overview:{icon:'📋', label:'개요'},
+  m1:{icon:'🔑', label:'미션1 시행착오'},
+  m2:{icon:'🎒', label:'미션2 욕심쟁이'},
+  m3:{icon:'🔢', label:'미션3 분할정복'},
+  m4:{icon:'🧭', label:'미션4 역추적'},
+  debrief:{icon:'💬', label:'디브리핑'},
+};
+let curStepIdx = 0;
+let completedSteps = new Set();
+
+/* ===================== 렌더 진입점 ===================== */
+function renderStepper(){
+  const wrap = document.getElementById('stepper');
+  wrap.innerHTML = STEPS.map((s,i)=>{
+    const meta = STEP_META[s];
+    let cls='step-btn';
+    if(i===curStepIdx) cls+=' active';
+    else if(completedSteps.has(s)) cls+=' done';
+    return `<button class="${cls}" data-i="${i}">${meta.icon} ${meta.label}</button>`;
+  }).join('');
+  wrap.querySelectorAll('.step-btn').forEach(btn=>{
+    btn.onclick = ()=>{ curStepIdx = parseInt(btn.dataset.i); renderAll(); };
+  });
+}
+function renderClassProgress(){
+  const done = completedSteps.size;
+  document.getElementById('classFill').style.width = (done/STEPS.length*100)+'%';
+  document.getElementById('classLabel').textContent = `${done}/${STEPS.length} 단계 완료`;
+}
+function goNext(){ completedSteps.add(STEPS[curStepIdx]); if(curStepIdx<STEPS.length-1) curStepIdx++; renderAll(); }
+function goPrev(){ if(curStepIdx>0) curStepIdx--; renderAll(); }
+
+function renderAll(){
+  renderStepper();
+  renderClassProgress();
+  const step = STEPS[curStepIdx];
+  const panel = document.getElementById('panel');
+  if(step==='overview') panel.innerHTML = tplOverview();
+  else if(step==='m1') panel.innerHTML = tplMission1();
+  else if(step==='m2') panel.innerHTML = tplMission2();
+  else if(step==='m3') panel.innerHTML = tplMission3();
+  else if(step==='m4') panel.innerHTML = tplMission4();
+  else if(step==='debrief') panel.innerHTML = tplDebrief();
+  wireNav();
+  if(step.startsWith('m') && step!=='m4') wireTimer(step);
+  if(step==='m4') initMazeGame();
+  if(step==='debrief') wireDebrief();
+}
+
+function wireNav(){
+  const prev = document.getElementById('navPrev');
+  const next = document.getElementById('navNext');
+  if(prev) prev.onclick = goPrev;
+  if(next) next.onclick = goNext;
+  if(prev) prev.disabled = curStepIdx===0;
+}
+
+/* ===================== 개요 ===================== */
+function tplOverview(){
+  return `
+    <span class="mission-tag tag-overview">수업 개요</span>
+    <h2 class="title">🏃 몸으로 체험하는 문제 해결 전략 릴레이</h2>
+    <p class="concept">중학교 1학년 대상 · 45분(1차시) · 모둠별 4~6명 구성<br>
+    4가지 문제 해결 전략(<b>시행착오, 욕심쟁이, 분할 정복, 역추적</b>)을 몸으로 직접 체험하며 배웁니다.</p>
+    <div class="grid2">
+      <div class="card">
+        <h3>🧰 준비물 체크리스트</h3>
+        <div class="checklist">
+          ${['포스트잇','초시계','바닥용 마스킹 테이프','빈 가방','다양한 크기/점수의 물건(블록, 인형 등)','숫자 카드 세트(1~30)','모둠별 태블릿/노트북 1대 (미션4용)','교실 프로젝터']
+            .map(item=>`<label><input type="checkbox"><span>${item}</span></label>`).join('')}
+        </div>
+      </div>
+      <div class="card">
+        <h3>🗺️ 오늘의 미션 순서</h3>
+        <ol>
+          <li>🔑 미션1 · 시행착오 릴레이</li>
+          <li>🎒 미션2 · 욕심쟁이 릴레이</li>
+          <li>🔢 미션3 · 분할 정복 릴레이</li>
+          <li>🧭 미션4 · 역추적 릴레이 (디지털 미로 게임)</li>
+          <li>💬 디브리핑 (5분)</li>
+        </ol>
+      </div>
+    </div>
+    <div class="nav-row">
+      <button class="navbtn prev" id="navPrev">← 이전</button>
+      <button class="navbtn next" id="navNext">미션1 시작 →</button>
+    </div>
+  `;
+}
+
+/* ===================== 미션1~3 공통 템플릿 헬퍼 ===================== */
+function missionTemplate({tag,tagClass,title,concept,setup,steps,quote,timerMin,nextLabel}){
+  return `
+    <span class="mission-tag ${tagClass}">${tag}</span>
+    <h2 class="title">${title}</h2>
+    <p class="concept">${concept}</p>
+    <div class="grid2">
+      <div class="card"><h3>🎯 게임 세팅</h3>${setup}</div>
+      <div class="card"><h3>▶️ 진행 방법</h3><ol>${steps.map(s=>`<li>${s}</li>`).join('')}</ol></div>
+    </div>
+    <button class="reveal-btn" onclick="this.nextElementSibling.classList.toggle('show')">💡 교사 핵심 정리 문구 보기</button>
+    <div class="quote-box">${quote}</div>
+    <div class="timer-box" id="timerBox">
+      <div class="timer-display" id="timerDisplay">${String(timerMin).padStart(2,'0')}:00</div>
+      <div class="timer-controls">
+        <input type="number" id="timerMinInput" value="${timerMin}" min="1" max="20"> 분
+        <button class="tbtn" id="timerSet">설정</button>
+        <button class="tbtn" id="timerStart">▶ 시작</button>
+        <button class="tbtn ghost" id="timerReset">⟳ 리셋</button>
+      </div>
+    </div>
+    <div class="nav-row">
+      <button class="navbtn prev" id="navPrev">← 이전</button>
+      <button class="navbtn next" id="navNext">${nextLabel} →</button>
+    </div>
+  `;
+}
+
+let timerInterval=null, timerRemain=0, timerRunning=false;
+function wireTimer(step){
+  clearInterval(timerInterval); timerRunning=false;
+  const defaults = {m1:5, m2:3, m3:6};
+  timerRemain = defaults[step]*60;
+  updateTimerDisplay();
+  document.getElementById('timerSet').onclick = ()=>{
+    const mins = parseInt(document.getElementById('timerMinInput').value)||1;
+    timerRemain = mins*60; clearInterval(timerInterval); timerRunning=false;
+    document.getElementById('timerBox').classList.remove('done');
+    document.getElementById('timerStart').textContent='▶ 시작';
+    updateTimerDisplay();
+  };
+  document.getElementById('timerStart').onclick = ()=>{
+    if(timerRunning){
+      timerRunning=false; clearInterval(timerInterval);
+      document.getElementById('timerStart').textContent='▶ 재개';
+    } else {
+      timerRunning=true;
+      document.getElementById('timerStart').textContent='⏸ 일시정지';
+      timerInterval = setInterval(()=>{
+        timerRemain--;
+        if(timerRemain<=0){
+          timerRemain=0; clearInterval(timerInterval); timerRunning=false;
+          document.getElementById('timerBox').classList.add('done');
+          document.getElementById('timerStart').textContent='▶ 시작';
+        }
+        updateTimerDisplay();
+      },1000);
+    }
+  };
+  document.getElementById('timerReset').onclick = ()=>{
+    clearInterval(timerInterval); timerRunning=false;
+    const mins = parseInt(document.getElementById('timerMinInput').value)||defaults[step];
+    timerRemain = mins*60;
+    document.getElementById('timerBox').classList.remove('done');
+    document.getElementById('timerStart').textContent='▶ 시작';
+    updateTimerDisplay();
+  };
+}
+function updateTimerDisplay(){
+  const m = Math.floor(timerRemain/60), s = timerRemain%60;
+  const el = document.getElementById('timerDisplay');
+  if(el) el.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+
+/* ===================== 미션 1 ===================== */
+function tplMission1(){
+  return missionTemplate({
+    tag:'미션 1', tagClass:'tag-m1',
+    title:'🔑 시행착오 릴레이: 행운의 열쇠를 찾아라!',
+    concept:'문제가 해결될 때까지 가능한 모든 대안을 하나씩 다 시도해 보는 방법 (예: 사물함 비밀번호 맞추기)',
+    setup:`<ul><li>칠판 앞에 모둠별 '비밀 상자'(또는 자물쇠) 1개</li><li>열쇠 꾸러미: 가짜 열쇠 10개 + 진짜 열쇠 1개</li></ul>`,
+    steps:[
+      '출발 신호가 떨어지면 모둠의 첫 번째 주자가 칠판 앞 상자로 달려갑니다.',
+      '열쇠 꾸러미에서 열쇠를 하나 골라 상자를 열어봅니다.',
+      '열리지 않으면(실패), 사용한 열쇠를 "실패 바구니"에 넣고 자리로 돌아와 다음 주자와 터치합니다.',
+      '상자가 열릴 때까지 모둠원들이 차례대로 계속 릴레이를 진행합니다.'
+    ],
+    quote:`"한 번에 열리지 않더라도 포기하지 않고 될 때까지 모든 방법을 하나씩 다 해보는 이 방법이 바로 <b>'시행착오 방법'</b>이에요. 시간이 좀 걸리더라도 확실하게 문제를 해결할 수 있는 방법이죠!"`,
+    timerMin:5, nextLabel:'미션2 시작'
+  });
+}
+
+/* ===================== 미션 2 ===================== */
+function tplMission2(){
+  return missionTemplate({
+    tag:'미션 2', tagClass:'tag-m2',
+    title:'🎒 욕심쟁이 릴레이: 가장 가치 있는 배낭 채우기',
+    concept:'전체 상황을 보기 전에 매 순간 가장 최적(최고의 이득)이라고 생각하는 대안을 즉시 선택하는 방법 (예: 제한 무게 내 배낭 채우기)',
+    setup:`<ul>
+      <li>빨간 상자: 무게 5kg / 100점</li>
+      <li>파란 상자: 무게 2kg / 50점</li>
+      <li>노란 상자: 무게 1kg / 10점</li>
+      <li>배낭 제한 무게: <b>10kg</b></li>
+    </ul>`,
+    steps:[
+      '각 모둠 주자들은 교실 앞쪽으로 한 명씩 달려가 보물 상자를 딱 1개씩만 선택해 배낭에 담아 돌아옵니다.',
+      '배낭의 제한 무게를 초과하지 않는 선에서 <b>가장 효율이 높은(무게 대비 점수가 높은)</b> 상자부터 빠르게 판단해 담아옵니다.',
+      '제한 시간이 지나거나 배낭 무게가 10kg에 도달하면 게임이 종료되며, 모둠이 담아온 보물의 총점수를 합산합니다.'
+    ],
+    quote:`"나중 상황을 복잡하게 계산하기보다 <b>지금 당장 나에게 가장 이득이 되는 선택(1kg당 가치가 가장 높은 보물)</b>을 즉시 골라 담는 것, 이것이 바로 <b>'욕심쟁이 방법'</b>이에요!"`,
+    timerMin:3, nextLabel:'미션3 시작'
+  });
+}
+
+/* ===================== 미션 3 ===================== */
+function tplMission3(){
+  return missionTemplate({
+    tag:'미션 3', tagClass:'tag-m3',
+    title:'🔢 분할 정복 릴레이: 뒤섞인 숫자 카드 초고속 정렬',
+    concept:'복잡하고 큰 문제를 한 번에 해결하지 않고, 여러 개의 작은 단위로 쪼개어 해결한 뒤 합치는 방법 (예: 시험지 번호순 정렬)',
+    setup:`<ul><li>모둠 앞에 1~30까지 무작위로 뒤섞인 숫자 카드 세트</li></ul>`,
+    steps:[
+      '<b>[분할 없음 체험]</b> 한 명의 학생이 30장의 카드를 처음부터 끝까지 혼자 정렬하게 해봅니다. (시간이 오래 걸림을 확인)',
+      '<b>[분할 정복 적용]</b> 카드를 4~5개 그룹으로 쪼개어 모둠원 전원에게 나누어 줍니다. (예: A는 1~10, B는 11~20, C는 21~30 담당)',
+      '각자 맡은 구역의 카드(작은 문제)가 정렬되면, 다 함께 칠판 앞으로 달려가서 자기 영역을 순서대로 하나로 합쳐(병합) 1~30 최종 정렬을 완성합니다.'
+    ],
+    quote:`"거대하고 복잡한 문제를 한 명이 다 하려고 하면 머리가 아프고 느려져요. 하지만 문제를 <b>더 작고 다루기 쉽게 여러 조각으로 쪼개서(분할)</b> 각자 해결한 뒤 합치면 아주 효율적이죠? 이것이 <b>'작은 문제로 나누어 해결하는 방법'</b>입니다!"`,
+    timerMin:6, nextLabel:'미션4 시작'
+  });
+}
+
+/* ===================== 미션 4: 역추적 (디지털 미로 게임 내장) ===================== */
+function tplMission4(){
+  return `
+    <span class="mission-tag tag-m4">미션 4</span>
+    <h2 class="title">🧭 역추적 릴레이: 미로 탐험대, 되돌아가기의 힘</h2>
+    <p class="concept">미로를 가다가 막다른 길을 만났을 때, <b>직전 갈림길로 되돌아가서</b> 다른 새로운 길을 시도하는 방법입니다.
+    모둠원이 방향을 외치면 탐험가가 화면 버튼을 눌러 이동합니다. 출구는 도착하기 전까지 보이지 않아요!</p>
+
+    <div class="card" style="margin-bottom:16px;">
+      <h3>▶️ 진행 방법</h3>
+      <ol>
+        <li>모둠에서 한 명의 '탐험가'가 화면 앞에 앉고, 나머지 모둠원이 방향을 외칩니다. (위/아래/왼쪽/오른쪽)</li>
+        <li>탐험가는 지시받은 방향의 버튼을 누릅니다.</li>
+        <li>안전하면 전진, 막다른 길이면 화면이 붉게 번쩍이며 <b>자동으로 직전 갈림길로 후퇴</b>합니다.</li>
+        <li>이미 막다른 길로 확인된 칸은 표시되어 다시 갈 수 없습니다. 릴레이 주자를 교체하며 출구(🚩)에 먼저 도달하는 모둠이 승리!</li>
+      </ol>
+    </div>
+
+    <div class="maze-wrap">
+      <div class="control-row" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+        <button class="tbtn" style="background:var(--navy); color:#fff;" id="mzStart">▶ 탐험 시작</button>
+        <button class="tbtn ghost" style="background:#eee; color:var(--ink);" id="mzReset">⟳ 새 미로 생성</button>
+        <button class="tbtn ghost" style="background:#eee; color:var(--ink);" id="mzAddTeam">+ 팀 추가</button>
+        <div class="tbtn" style="background:var(--navy); color:#fff; cursor:default;" id="mzStopwatch">00:00</div>
+      </div>
+      <div class="team-tabs" id="mzTeamTabs"></div>
+      <div class="maze-board" id="mzBoard">
+        <div class="mz-top">
+          <div id="mzTeamTitle">1팀</div>
+          <div class="mz-pills">
+            <div class="mz-pill">이동 <b id="mzRunners">0</b></div>
+            <div class="mz-pill">막다른길 <b id="mzBooms">0</b></div>
+          </div>
+        </div>
+        <svg id="mazeSvg"></svg>
+        <div class="dpad">
+          <div class="dpad-row"><button class="dbtn" id="mzN">⬆️</button></div>
+          <div class="dpad-row">
+            <button class="dbtn" id="mzW">⬅️</button>
+            <button class="dbtn" id="mzS">⬇️</button>
+            <button class="dbtn" id="mzE">➡️</button>
+          </div>
+        </div>
+        <div class="mz-success" id="mzSuccess" style="display:none;">🚩 출구 발견! 탐험 성공!</div>
+        <div class="mz-log" id="mzLog"></div>
+      </div>
+    </div>
+
+    <button class="reveal-btn" onclick="this.nextElementSibling.classList.toggle('show')">💡 교사 핵심 정리 문구 보기</button>
+    <div class="quote-box">"미로를 가다가 막다른 길을 만나면 아예 처음 출발선으로 돌아갈 필요가 없어요. 바로 <b>직전 단계로 되돌아가서(역추적)</b> 다른 선택지를 시도해 보는 것이 훨씬 똑똑한 알고리즘이랍니다! 한 번 막다른 길로 확인된 곳은 다시 가지 않죠 — 이게 시행착오와 역추적의 결정적인 차이예요."</div>
+
+    <div class="nav-row">
+      <button class="navbtn prev" id="navPrev">← 이전</button>
+      <button class="navbtn next" id="navNext">디브리핑으로 →</button>
+    </div>
+  `;
+}
+
+/* ---- 미로 게임 엔진 (미션4 내장) ---- */
+const MZ_GRID=6, MZ_CELL=54, MZ_PAD=16, MZ_SVG=MZ_GRID*MZ_CELL+MZ_PAD*2;
+const MZ_DIRS=[['N',0,-1],['E',1,0],['S',0,1],['W',-1,0]];
+const MZ_OPP={N:'S',S:'N',E:'W',W:'E'};
+let mzCells, mzStart, mzGoal, mzTeams=[], mzActive=0;
+let mzTimerInt=null, mzStartT=null, mzElapsed=0, mzRunning=false;
+
+function mzGen(){
+  const cells=[];
+  for(let y=0;y<MZ_GRID;y++){ const row=[]; for(let x=0;x<MZ_GRID;x++) row.push({x,y,walls:{N:true,E:true,S:true,W:true},visited:false}); cells.push(row); }
+  const stack=[cells[0][0]]; cells[0][0].visited=true;
+  while(stack.length){
+    const cur=stack[stack.length-1]; const opts=[];
+    for(const [d,dx,dy] of MZ_DIRS){ const nx=cur.x+dx, ny=cur.y+dy; if(nx>=0&&nx<MZ_GRID&&ny>=0&&ny<MZ_GRID&&!cells[ny][nx].visited) opts.push({d,cell:cells[ny][nx]}); }
+    if(opts.length){ const pick=opts[Math.floor(Math.random()*opts.length)]; cur.walls[pick.d]=false; pick.cell.walls[MZ_OPP[pick.d]]=false; pick.cell.visited=true; stack.push(pick.cell); }
+    else stack.pop();
+  }
+  return cells;
+}
+function mzBfsFarthest(cells,sx,sy){
+  const dist=Array.from({length:MZ_GRID},()=>Array(MZ_GRID).fill(-1)); dist[sy][sx]=0;
+  let q=[[sx,sy]], far=[sx,sy], maxd=0;
+  while(q.length){
+    const [x,y]=q.shift(); const d=dist[y][x]; if(d>maxd){maxd=d; far=[x,y];}
+    const cell=cells[y][x];
+    for(const [dir,dx,dy] of MZ_DIRS){ if(!cell.walls[dir]){ const nx=x+dx, ny=y+dy; if(nx>=0&&nx<MZ_GRID&&ny>=0&&ny<MZ_GRID&&dist[ny][nx]===-1){ dist[ny][nx]=d+1; q.push([nx,ny]); } } }
+  }
+  return far;
+}
+function mzKey(x,y){return x+','+y;}
+function mzNewTeam(name){ return {name, path:[{x:mzStart[0],y:mzStart[1]}], exhausted:new Set(), runners:0, booms:0, status:'playing', finishTime:null, log:[]}; }
+function mzCur(team){ return team.path[team.path.length-1]; }
+
+function initMazeGame(){
+  mzCells = mzGen(); mzStart=[0,0]; mzGoal = mzBfsFarthest(mzCells,0,0);
+  mzTeams=[mzNewTeam('1팀'), mzNewTeam('2팀')]; mzActive=0;
+  mzElapsed=0; mzRunning=false; mzStartT=null; clearInterval(mzTimerInt);
+  updateMzStopwatch();
+  document.getElementById('mzStart').textContent='▶ 탐험 시작';
+  mzRenderTabs(); mzRenderBoard();
+
+  document.getElementById('mzStart').onclick=()=>{
+    if(mzRunning){ mzRunning=false; clearInterval(mzTimerInt); document.getElementById('mzStart').textContent='▶ 재개'; }
+    else mzStartTimer();
+  };
+  document.getElementById('mzReset').onclick=()=>{ clearInterval(mzTimerInt); initMazeGame(); };
+  document.getElementById('mzAddTeam').onclick=()=>{ if(mzTeams.length<6){ mzTeams.push(mzNewTeam((mzTeams.length+1)+'팀')); mzRenderTabs(); } };
+}
+function mzStartTimer(){
+  if(mzRunning) return; mzRunning=true; mzStartT=Date.now()-mzElapsed;
+  mzTimerInt=setInterval(()=>{ mzElapsed=Date.now()-mzStartT; updateMzStopwatch(); },200);
+  document.getElementById('mzStart').textContent='⏸ 정지';
+}
+function updateMzStopwatch(){
+  const s=Math.floor(mzElapsed/1000), m=Math.floor(s/60), r=s%60;
+  const el=document.getElementById('mzStopwatch');
+  if(el) el.textContent = `${String(m).padStart(2,'0')}:${String(r).padStart(2,'0')}`;
+}
+function mzPassages(x,y){ const c=mzCells[y][x]; return MZ_DIRS.filter(([d])=>!c.walls[d]).map(([d,dx,dy])=>({dir:d,x:x+dx,y:y+dy})); }
+function mzDirBack(team){
+  if(team.path.length<2) return null;
+  const cur=mzCur(team), prev=team.path[team.path.length-2];
+  const dx=prev.x-cur.x, dy=prev.y-cur.y;
+  for(const [d,ddx,ddy] of MZ_DIRS){ if(ddx===dx&&ddy===dy) return d; }
+  return null;
+}
+function mzAvailExits(team){
+  const cur=mzCur(team); const back=mzDirBack(team);
+  return mzPassages(cur.x,cur.y).filter(p=>p.dir!==back && !team.exhausted.has(mzKey(p.x,p.y)));
+}
+function mzFlash(){ const b=document.getElementById('mzBoard'); b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash'); }
+function mzMove(team,dir){
+  if(team.status!=='playing') return;
+  if(!mzRunning) mzStartTimer();
+  const exits=mzAvailExits(team); const target=exits.find(e=>e.dir===dir); if(!target) return;
+  team.runners++;
+  if(target.x===mzGoal[0]&&target.y===mzGoal[1]){
+    team.path.push({x:target.x,y:target.y}); team.status='success'; team.finishTime=mzElapsed;
+    team.log.push({text:`🚩 출구 발견! 탐험 성공!`, cls:'go'});
+  } else {
+    const fwd = mzPassages(target.x,target.y).filter(p=>p.dir!==MZ_OPP[dir]);
+    if(fwd.length===0){
+      team.exhausted.add(mzKey(target.x,target.y)); team.booms++;
+      team.log.push({text:`🚫 (${target.x+1},${target.y+1}) 막다른 길! 되돌아갑니다.`, cls:'boom'});
+      mzFlash(); mzPropagate(team);
+    } else {
+      team.path.push({x:target.x,y:target.y});
+      team.log.push({text:`➡️ (${target.x+1},${target.y+1}) 전진.`, cls:'go'});
+    }
+  }
+  mzRenderTabs(); if(mzTeams[mzActive]===team) mzRenderBoard();
+}
+function mzPropagate(team){
+  while(true){
+    const cur=mzCur(team);
+    if(cur.x===mzStart[0]&&cur.y===mzStart[1]) break;
+    const exits=mzAvailExits(team);
+    if(exits.length===0){
+      team.exhausted.add(mzKey(cur.x,cur.y)); team.path.pop();
+      const parent=mzCur(team);
+      team.log.push({text:`⬅️ 갈래가 모두 막혀 (${parent.x+1},${parent.y+1})(으)로 후퇴!`, cls:'back'});
+    } else break;
+  }
+}
+function mzRenderTabs(){
+  const wrap=document.getElementById('mzTeamTabs'); if(!wrap) return;
+  wrap.innerHTML='';
+  mzTeams.forEach((t,i)=>{
+    const el=document.createElement('div');
+    el.className='team-tab'+(i===mzActive?' active':'')+(t.status==='success'?' status-success':'');
+    el.innerHTML=`<span>${t.name}</span><span class="badge">${t.status==='success'?'🚩':t.exhausted.size+'🚫'}</span>`;
+    el.onclick=()=>{ mzActive=i; mzRenderTabs(); mzRenderBoard(); };
+    wrap.appendChild(el);
+  });
+}
+function mzRenderBoard(){
+  const team=mzTeams[mzActive]; if(!team) return;
+  document.getElementById('mzTeamTitle').textContent=team.name;
+  document.getElementById('mzRunners').textContent=team.runners;
+  document.getElementById('mzBooms').textContent=team.booms;
+  document.getElementById('mzSuccess').style.display = team.status==='success' ? 'block':'none';
+  const cur=mzCur(team);
+  const pathSet=new Set(team.path.map(p=>mzKey(p.x,p.y)));
+  const svg=document.getElementById('mazeSvg');
+  svg.setAttribute('viewBox',`0 0 ${MZ_SVG} ${MZ_SVG}`);
+  svg.setAttribute('width', Math.min(MZ_SVG,400));
+  svg.setAttribute('height', Math.min(MZ_SVG,400));
+  const parts=[];
+  for(let y=0;y<MZ_GRID;y++) for(let x=0;x<MZ_GRID;x++){
+    const px=MZ_PAD+x*MZ_CELL, py=MZ_PAD+y*MZ_CELL;
+    let fill='#fbfaf6';
+    if(team.exhausted.has(mzKey(x,y))) fill='#f6c9ca';
+    else if(pathSet.has(mzKey(x,y))) fill='#fdeab6';
+    parts.push(`<rect x="${px}" y="${py}" width="${MZ_CELL}" height="${MZ_CELL}" fill="${fill}"></rect>`);
+    if(team.exhausted.has(mzKey(x,y))) parts.push(`<text x="${px+MZ_CELL/2}" y="${py+MZ_CELL/2+7}" text-anchor="middle" font-size="20">🚫</text>`);
+  }
+  parts.push(`<text x="${MZ_PAD+mzStart[0]*MZ_CELL+MZ_CELL/2}" y="${MZ_PAD+mzStart[1]*MZ_CELL+MZ_CELL/2+7}" text-anchor="middle" font-size="18">🏁</text>`);
+  if(team.status==='success') parts.push(`<text x="${MZ_PAD+mzGoal[0]*MZ_CELL+MZ_CELL/2}" y="${MZ_PAD+mzGoal[1]*MZ_CELL+MZ_CELL/2+8}" text-anchor="middle" font-size="22">🚩</text>`);
+  if(team.status!=='success') parts.push(`<circle cx="${MZ_PAD+cur.x*MZ_CELL+MZ_CELL/2}" cy="${MZ_PAD+cur.y*MZ_CELL+MZ_CELL/2}" r="10" fill="#e7ac2a" stroke="#7a5410" stroke-width="2"></circle>`);
+  for(let y=0;y<MZ_GRID;y++) for(let x=0;x<MZ_GRID;x++){
+    const c=mzCells[y][x]; const px=MZ_PAD+x*MZ_CELL, py=MZ_PAD+y*MZ_CELL;
+    if(c.walls.N) parts.push(`<line x1="${px}" y1="${py}" x2="${px+MZ_CELL}" y2="${py}" stroke="#1c2444" stroke-width="4" stroke-linecap="round"></line>`);
+    if(c.walls.W) parts.push(`<line x1="${px}" y1="${py}" x2="${px}" y2="${py+MZ_CELL}" stroke="#1c2444" stroke-width="4" stroke-linecap="round"></line>`);
+    if(c.walls.S) parts.push(`<line x1="${px}" y1="${py+MZ_CELL}" x2="${px+MZ_CELL}" y2="${py+MZ_CELL}" stroke="#1c2444" stroke-width="4" stroke-linecap="round"></line>`);
+    if(c.walls.E) parts.push(`<line x1="${px+MZ_CELL}" y1="${py}" x2="${px+MZ_CELL}" y2="${py+MZ_CELL}" stroke="#1c2444" stroke-width="4" stroke-linecap="round"></line>`);
+  }
+  svg.innerHTML=parts.join('');
+  const exits = team.status==='success' ? [] : mzAvailExits(team);
+  const dirBtns={N:'mzN',E:'mzE',S:'mzS',W:'mzW'};
+  for(const d in dirBtns){ const b=document.getElementById(dirBtns[d]); b.disabled=!exits.find(e=>e.dir===d); b.onclick=()=>mzMove(team,d); }
+  const logPanel=document.getElementById('mzLog'); logPanel.innerHTML='';
+  team.log.forEach(e=>{ const div=document.createElement('div'); div.className='entry '+(e.cls||''); div.textContent=e.text; logPanel.appendChild(div); });
+  logPanel.scrollTop=logPanel.scrollHeight;
+}
+
+/* ===================== 디브리핑 ===================== */
+const DEBRIEF_Q = [
+  {q:'시행착오: "만약 열쇠가 100개였다면 어땠을까요? 어떤 단점이 있었나요?"', a:'예상 답변: "시간이 너무 오래 걸려요!"'},
+  {q:'욕심쟁이: "보물을 담을 때 가장 무겁지만 비싼 상자를 먼저 담는 게 항상 정답이었나요?"', a:'예상 답변: "아니요, 너무 무거워서 오히려 다른 작은 보물을 못 담아 손해를 보기도 했어요."'},
+  {q:'분할 정복: "청소를 하거나 시험공부를 할 때 이 방법을 어떻게 활용할 수 있을까요?"', a:'예상 답변: "방 전체를 치우지 않고 오늘은 책상, 내일은 옷장으로 나눠서 치워요!"'},
+  {q:'역추적: "우리가 문제를 풀거나 공부 계획을 수정할 때 되돌아가는 경험이 왜 중요한가요?"', a:'예상 답변: "틀린 부분만 고치면 처음부터 다 다시 풀지 않아도 되어서 시간을 아낄 수 있어요!"'},
+];
+function tplDebrief(){
+  return `
+    <span class="mission-tag tag-debrief">디브리핑 (5분)</span>
+    <h2 class="title">💬 수업 정리 및 디브리핑</h2>
+    <p class="concept">칠판에 4가지 전략의 이름을 적고, 학생들과 질문을 나누며 배움을 다집니다.</p>
+    ${DEBRIEF_Q.map((item,i)=>`
+      <div class="qcard">
+        <div class="qtext">${i+1}. ${item.q}</div>
+        <button class="qbtn" onclick="this.nextElementSibling.classList.toggle('show')">예상 답변 보기</button>
+        <div class="ans">${item.a}</div>
+      </div>
+    `).join('')}
+    <div class="nav-row">
+      <button class="navbtn prev" id="navPrev">← 이전</button>
+      <button class="navbtn next" id="navNext" onclick="alert('수업을 마쳤습니다! 수고하셨습니다 🎉')">🎉 수업 마치기</button>
+    </div>
+  `;
+}
+function wireDebrief(){}
+
+renderAll();
+</script>
+</body>
+</html>
